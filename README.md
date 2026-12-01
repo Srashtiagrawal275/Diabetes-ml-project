@@ -1,6 +1,6 @@
 # Diabetes 30-Day Readmission Risk
 
-This project estimates whether a hospital encounter for a patient with diabetes will be followed by a readmission within 30 days of discharge. It includes a training notebook and a Streamlit dashboard for exploring model performance and scoring CSV files.
+This project scores hospital encounters for patients already diagnosed with diabetes. Its prediction is whether the patient will be readmitted within 30 days of discharge. Each encounter gets a risk score and a high-risk flag. The Streamlit dashboard shows how changing the threshold affects which encounters are flagged.
 
 ## Dataset
 
@@ -12,7 +12,14 @@ Dataset attribution goes to Clore, Cios, DeShazo, and Strack (2014). UCI distrib
 
 ## Modeling and results
 
-The notebook handles missing values and derives features such as age midpoints, ICD-9 diagnosis groups, prior visit totals, and medication counts. It groups by patient ID for the train/test split and three-fold cross-validation so encounters from the same patient stay together. It compares a dummy baseline, logistic regression, random forest, and histogram gradient boosting, then tunes a class-weighted histogram gradient boosting classifier.
+### How it predicts
+
+1. **Build features from the encounter.** The notebook cleans missing values and derives age midpoints, ICD-9 diagnosis groups, prior visit totals, and medication counts. The model also uses encounter details such as time in hospital, lab results, and discharge disposition.
+2. **Train and evaluate by patient.** A grouped train/test split and three-fold grouped cross-validation keep encounters from the same patient together. The notebook compares a dummy baseline, logistic regression, random forest, and histogram gradient boosting. It tunes a class-weighted histogram gradient boosting classifier using average precision.
+3. **Score new encounters.** The saved pipeline fills missing numeric values with training medians, scales numeric columns, and one-hot encodes categorical columns. The classifier learns a sequence of decision trees, with each round improving on the previous rounds. The fitted pipeline returns the positive-class score through `predict_proba`.
+4. **Apply the threshold.** The dashboard exports the score as `risk_score` and sets `flagged` to `1` when the score reaches the selected threshold. With the default threshold of 0.55, a score of 0.62 is flagged and a score of 0.42 gets `flagged = 0`. The score is best used to rank encounters because the notebook does not establish probability calibration.
+
+### What the results mean
 
 The saved test set contains 19,773 encounters, with an 11.35% early readmission rate. Recall, precision, and share flagged use a score threshold of 0.55.
 
